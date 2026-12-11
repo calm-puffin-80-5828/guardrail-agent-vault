@@ -1,0 +1,26 @@
+{
+  "name": "guardrail-base-stocks",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Guardrail — risk-first AI agent for tokenized-stock portfolios with onchain guardrails (Base Sepolia testnet)",
+  "scripts": {
+    "test": "hardhat test",
+    "compile": "hardhat compile",
+    "deploy:sepolia": "hardhat run scripts/deploy.js --network baseSepolia",
+    "agent": "node agent/agent.js",
+    "agent:simulate": "node agent/agent.js --simulate"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-chai-matchers": "^2.1.2",
+    "@nomicfoundation/hardhat-ethers": "^3.0.0",
+    "@nomicfoundation/hardhat-network-helpers": "^1.1.2",
+    "@nomicfoundation/hardhat-verify": "^2.1.4",
+    "chai": "^4.5.0",
+    "ethers": "^6.13.0",
+    "hardhat": "^2.22.0"
+  },
+  "dependencies": {
+    "@openzeppelin/contracts": "^5.6.1",
+    "dotenv": "^18.0.10"
+  }
+}

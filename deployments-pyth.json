@@ -1,0 +1,38 @@
+{
+  "network": "baseSepolia",
+  "chainId": 84532,
+  "deployedAt": "2026-12-09T12:25:15.830Z",
+  "owner": "0x4B6f77D911DF91bb6D4D8f743Ef5C1B7E29Ce279",
+  "agent": "0xb2D3735cdA1576e397AF7799fFC67FB62e6beb53",
+  "reserve": "0x4B6f77D911DF91bb6D4D8f743Ef5C1B7E29Ce279",
+  "oracleKind": "pyth",
+  "contracts": {
+    "MockUSDC": "0x3739c0DE023f5D8dD7473b86fbD3Ea1752c5BE3e",
+    "Oracle": "0x8A6F8Ba23c10864fb6A9A04d614f3BA99761035f",
+    "AgentVault": "0x727CE896F2AF23B12B5ccAa5288d4676CBdfd500",
+    "tAAPL": "0x60892e38BF703C3CCDbf15cE15B5F67f6Bb209cc",
+    "tTSLA": "0x002abc03c62507F8603a21656B3077BF39d061A3",
+    "tNVDA": "0x4eDE906e3Fb6aFf22cBa95eA6EBeF6Fa1d572A47"
+  },
+  "initialPricesUsd": {
+    "tAAPL": 190,
+    "tTSLA": 250,
+    "tNVDA": 130
+  },
+  "pythFeeds": {
+    "tAAPL": "0x49f6b65cb1de6b10eaf75e7c03ca029c306d0357e91b5311b175084a5ad55688",
+    "tTSLA": "0x16dad506d7db8da01c87581c87ca897a012a153557d4d578c3b9c9e1bc0632f1",
+    "tNVDA": "0xb1073854ed24cbc755dc527418f52b7d271f6cc967bbf8d8129112b18860a593"
+  },
+  "guardrails": {
+    "perTradeCapBps": 1000,
+    "dailyBuyCapUsdc": "20000",
+    "dailyTurnoverCapUsdc": "40000",
+    "maxDrawdownBps": 1500,
+    "maxWeightBps": 4000,
+    "maxDeviationBps": 100,
+    "feeBps": 10,
+    "marketHoursUtc": "Mon-Fri 14:30-21:00",
+    "allowlistTimelockSeconds": 3600
+  }
+}
