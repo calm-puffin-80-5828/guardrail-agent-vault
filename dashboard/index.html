@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Guardrail — AI Stock Agent with Onchain Guardrails (Base Sepolia)</title>
+<style>
+  :root {
+    --bg: #0b0e14; --panel: #12161f; --panel2: #171c28; --line: #232a3a;
+    --text: #e6eaf2; --muted: #8b94a7; --accent: #4f8cff; --green: #2fbf71;
+    --red: #e5534b; --amber: #e3a008; --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: -apple-system, "Segoe UI", Inter, Roboto, sans-serif; padding: 24px; max-width: 1180px; margin: 0 auto; }
+  header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+  h1 { font-size: 26px; letter-spacing: .2px; }
+  h1 .shield { color: var(--accent); }
+  .sub { color: var(--muted); margin-top: 6px; max-width: 640px; line-height: 1.5; font-size: 14px; }
+  .badge { font-family: var(--mono); font-size: 12px; border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; color: var(--muted); }
+  .badge b { color: var(--green); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+  .card h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 1.2px; color: var(--muted); margin-bottom: 14px; }
+  .big { font-size: 34px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .row { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px dashed var(--line); font-size: 14px; }
+  .row:last-child { border-bottom: none; }
+  .row .k { color: var(--muted); }
+  .row .v { font-variant-numeric: tabular-nums; font-weight: 600; }
+  .pill { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; }
+  .pill.on { background: rgba(47,191,113,.15); color: var(--green); }
+  .pill.off { background: rgba(139,148,167,.15); color: var(--muted); }
+  .pill.danger { background: rgba(229,83,75,.18); color: var(--red); }
+  .bar { height: 8px; background: var(--panel2); border-radius: 99px; overflow: hidden; margin-top: 6px; }
+  .bar > div { height: 100%; background: var(--accent); border-radius: 99px; transition: width .6s; }
+  .bar > div.warn { background: var(--amber); } .bar > div.bad { background: var(--red); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; color: var(--muted); font-weight: 600; padding: 6px 4px; border-bottom: 1px solid var(--line); }
+  td { padding: 7px 4px; border-bottom: 1px dashed var(--line); font-variant-numeric: tabular-nums; }
+  .mono { font-family: var(--mono); font-size: 12px; }
+  .evt { font-size: 13px; padding: 9px 0; border-bottom: 1px dashed var(--line); line-height: 1.45; }
+  .evt:last-child { border-bottom: none; }
+  .evt .t { color: var(--muted); font-size: 11px; }
+  .buy { color: var(--green); font-weight: 700; } .sell { color: var(--amber); font-weight: 700; }
+  .rej { color: var(--red); font-weight: 700; }
+  .log { font-family: var(--mono); font-size: 11.5px; line-height: 1.55; max-height: 340px; overflow-y: auto; white-space: pre-wrap; word-break: break-word; }
+  .log .ts { color: var(--muted); }
+  .addr a { color: var(--accent); text-decoration: none; }
+  .addr a:hover { text-decoration: underline; }
+  .note { color: var(--muted); font-size: 12px; margin-top: 10px; line-height: 1.5; }
+  .err { background: rgba(229,83,75,.12); border: 1px solid rgba(229,83,75,.4); color: #ffb4ae; border-radius: 10px; padding: 12px 14px; font-size: 13px; margin-bottom: 16px; display: none; }
+  .donutwrap { display: flex; gap: 18px; align-items: center; }
+  .legend { font-size: 13px; line-height: 1.9; }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 7px; }
+  footer { color: var(--muted); font-size: 12px; margin-top: 22px; line-height: 1.6; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1><span class="shield">⛨</span> Guardrail</h1>
+    <div class="badge" style="border-color:var(--amber);color:var(--amber);margin:8px 0;">⚠ Testnet demo · Base Sepolia · mock tokens · mock oracle — no real assets</div>
+    <div class="badge" style="border-color:var(--amber);color:var(--amber);margin:8px 0;">Oracle stale since 2026-12-09 → trading halted. This is the staleness guard working as designed.</div>
+    <p class="sub"><b>The onchain permission layer for tokenized-stock agents.</b> The agent can
+    trade — but it can't withdraw, pick a recipient, or exceed its limits. Every action passes hard guardrails the owner sets:
+    per-trade cap, daily buy &amp; turnover caps, allowlist, US market-hours window, oracle-staleness
+    halt, single-token weight cap, price-deviation bound, drawdown circuit breaker, and a kill
+    switch. Blocked attempts are recorded onchain as <b>GuardrailBlocked</b> events tied to the
+    agent's reasoning hash. Testnet demo with mock tokens — not a trading service, and it does not
+    enable trading for US users.</p>
+  </div>
+  <div class="badge" id="netBadge">Base Sepolia · read-only · <b>connecting…</b></div>
+</header>
+
+<div class="err" id="errBox"></div>
+
+<div class="grid">
+  <div class="card">
+    <h2>Portfolio</h2>
+    <div class="big" id="pfValue">—</div>
+    <div class="row"><span class="k">Cash (mUSDC)</span><span class="v" id="pfCash">—</span></div>
+    <div class="row"><span class="k">High-water mark</span><span class="v" id="pfHwm">—</span></div>
+    <div class="row"><span class="k">Drawdown</span><span class="v" id="pfDd">—</span></div>
+    <div class="bar"><div id="ddBar" style="width:0%"></div></div>
+    <div class="row" style="margin-top:8px"><span class="k">Trading status</span><span class="v" id="pfStatus">—</span></div>
+    <div class="row"><span class="k">US market session</span><span class="v" id="pfMarket">—</span></div>
+    <div class="row"><span class="k">Fees collected</span><span class="v" id="pfFees">—</span></div>
+  </div>
+
+  <div class="card">
+    <h2>Allocation</h2>
+    <div class="donutwrap">
+      <svg id="donut" width="150" height="150" viewBox="0 0 42 42"></svg>
+      <div class="legend" id="legend">—</div>
+    </div>
+    <table style="margin-top:10px">
+      <thead><tr><th>Token</th><th>Price</th><th>Feed</th><th>Shares</th><th>Value</th><th>Weight / cap</th></tr></thead>
+      <tbody id="posBody"><tr><td colspan="5" class="mono">loading…</td></tr></tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>Guardrails (owner-set, enforced onchain)</h2>
+    <div class="row"><span class="k">Per-trade cap</span><span class="v" id="gPerTrade">—</span></div>
+    <div class="row"><span class="k">Daily buy cap</span><span class="v" id="gDaily">—</span></div>
+    <div class="row"><span class="k">Today's buys</span><span class="v" id="gDayVol">—</span></div>
+    <div class="bar"><div id="dayBar" style="width:0%"></div></div>
+    <div class="row" style="margin-top:8px"><span class="k">Daily turnover cap (gross)</span><span class="v" id="gTurnover">—</span></div>
+    <div class="row"><span class="k">Today's turnover</span><span class="v" id="gDayTurnover">—</span></div>
+    <div class="bar"><div id="turnoverBar" style="width:0%"></div></div>
+    <div class="row" style="margin-top:8px"><span class="k">Single-token weight cap</span><span class="v" id="gWeight">—</span></div>
+    <div class="row"><span class="k">Max price deviation vs oracle</span><span class="v" id="gDeviation">—</span></div>
+    <div class="row"><span class="k">Market session (UTC)</span><span class="v" id="gMarket">—</span></div>
+    <div class="row"><span class="k">Max drawdown halt</span><span class="v" id="gDd">—</span></div>
+    <div class="row"><span class="k">Kill switch</span><span class="v" id="gKill">—</span></div>
+    <div class="row"><span class="k">Allowlist</span><span class="v" id="gAllow">—</span></div>
+    <div class="row"><span class="k">Agent</span><span class="v mono" id="gAgent">—</span></div>
+    <p class="note">The agent can trade only inside these limits and can never withdraw — it
+    supplies only (tokenIn, tokenOut, amountIn, reasoningHash); the vault constructs settlement
+    and is always the recipient. Violations revert with specific errors — or, via
+    <span class="mono">executeTradeSafe</span>, are recorded onchain as
+    <span class="mono">GuardrailBlocked</span> audit events. Policy is exposed through the
+    <span class="mono">IGuardrailPolicy.checkPolicy</span> standard.</p>
+  </div>
+
+  <div class="card">
+    <h2>Onchain audit trail (recent events)</h2>
+    <div id="events"><div class="evt">loading…</div></div>
+  </div>
+
+  <div class="card">
+    <h2>Agent decision log (sample)</h2>
+    <div class="log" id="decisions"></div>
+    <p class="note">Every cycle the agent logs its snapshot, rationale, and outcome to JSONL.
+    Sample from the local simulation run (<span class="mono">node agent/agent.js --simulate</span>).</p>
+  </div>
+
+  <div class="card">
+    <h2>Contracts (Base Sepolia)</h2>
+    <div id="addrs"></div>
+    <p class="note">Mock tokens are testnet-only, have no real-world value, and confer no
+    shareholder rights. This demo deployment prices from a mock oracle (owner-set, for reproducible
+    off-hours beats); a Pyth adapter deployment with AAPL/TSLA/NVDA feed IDs is wired separately.
+    Staleness checks are enforced either way. This demo does not enable trading for US users.</p>
+  </div>
+</div>
+
+<footer>
+  Guardrail · Base Stocks Maxxing Builder Quest — Agentic Stock Finance track · Testnet demo with mock tokens; not financial advice, not a trading service, and does not enable trading for US users.
+  Read-only dashboard: no wallet connection, no transactions are sent from this page.
+</footer>
+
+<script src="../ethers.umd.min.js"></script>
+<script>
+// ============================ CONFIG (fill after deploy) ============================
+const CONFIG = {
+  rpc: "https://sepolia.base.org",
+  vault: "0x04582833d532E8Ff49e3f2358F3F2ce09840703E",
+  oracle: "0x3F6B340A0F57f282E9A1AFc51050c3FDCD6eed18",
+  usdc: "0xEB3e49210dC8ebC28e17E4849e9d968a0414065e",
+  tokens: {
+    tAAPL: "0x921DFdE2434D818930c9c5B47BF4e029DB45d4DC",
+    tTSLA: "0x78Eb1bE7c6f1a92f293fe3347c988Ad325444D89",
+    tNVDA: "0xb571D0D2405DFAEbc10DFa6336C63de7974e6604",
+  },
+};
+// =================================================================================
+
+const COLORS = { tAAPL: "#4f8cff", tTSLA: "#e5534b", tNVDA: "#2fbf71", Cash: "#5b6478" };
+const REASONS = ["None","KillSwitch","TokenNotAllowed","PerTradeCap","DailyCap","DrawdownHalt","InsufficientBalance","InsufficientInventory","StalePrice","PriceDeviation","MarketClosed","WeightCap","DailyTurnover","InvalidPair","ZeroAmount"];
+const VAULT_ABI = [
+  "function portfolioValue() view returns (uint256)",
+  "function highWaterMark() view returns (uint256)",
+  "function currentDrawdownBps() view returns (uint256)",
+  "function drawdownHalted() view returns (bool)",
+  "function isMarketOpen() view returns (bool)",
+  "function marketHours() view returns (uint16,uint16,uint8,bool)",
+  "function guardrails() view returns (uint256,uint256,uint256,uint256,uint256,uint256,uint256,bool)",
+  "function dayBuyUsdc() view returns (uint256)",
+  "function dayTurnoverUsdc() view returns (uint256)",
+  "function currentDay() view returns (uint256)",
+  "function totalFeesCollected() view returns (uint256)",
+  "function agent() view returns (address)",
+  "function allowlisted(address) view returns (bool)",
+  "event TradeExecuted(address indexed agent, address indexed tokenIn, address indexed tokenOut, uint256 amountIn, uint256 amountOut, uint256 price, uint256 feeUsdc, bytes32 reasoningHash, uint256 portfolioValueAfter)",
+  "event GuardrailBlocked(address indexed agent, address indexed tokenIn, address indexed tokenOut, uint256 amountIn, uint8 reasonCode, bytes32 reasoningHash, uint256 timestamp)",
+  "event DrawdownHalt(uint256 portfolioValue, uint256 highWaterMark, uint256 drawdownBps)",
+  "event KillSwitchToggled(bool active)",
+];
+const ORACLE_ABI = [
+  "function getPrice(address) view returns (uint256,uint256)",
+  "function isStale(address) view returns (bool)",
+];
+const ERC20_ABI = ["function balanceOf(address) view returns (uint256)"];
+
+const SAMPLE_LOG = [
+  '{"action":"snapshot","portfolioUsd":100000,"cashUsd":100000,"drawdownBps":0,"halted":false,"marketOpen":true}',
+  '{"action":"intent","token":"tAAPL","side":"buy","reasoningHash":"0x8f2c…","rationale":"tAAPL underweight: 0.0% vs target 30%; buy $9990.00 (sized inside per-trade cap $10000)."}',
+  '{"action":"executed","token":"tAAPL","amountOut":"52526368421052631578","reasoningHash":"0x8f2c…"}',
+  '{"action":"blocked","token":"tAAPL","side":"buy","reason":"PerTradeCap","rationale":"Intent exceeded 10% per-trade cap; recorded onchain as GuardrailBlocked."}',
+  '{"action":"snapshot","portfolioUsd":81970.93,"drawdownBps":1802,"halted":true}',
+  '{"action":"hold","rationale":"Drawdown halt active onchain; agent stands down until owner resets."}',
+  '{"action":"intent","token":"tAAPL","side":"sell","reasoningHash":"0x41ad…","rationale":"tAAPL at $82 is 56.8% below avg entry $190.00 (stop-loss -8%): exit position."}',
+];
+
+const $ = (id) => document.getElementById(id);
+const fmtUsd = (v) => "$" + Number(v).toLocaleString(undefined, { maximumFractionDigits: 2 });
+const short = (a) => a.slice(0, 6) + "…" + a.slice(-4);
+
+function renderLog() {
+  $("decisions").innerHTML = SAMPLE_LOG.map((l) => {
+    const e = JSON.parse(l);
+    const head = `<span class="ts">${e.action}</span> ${e.token ? "<b>" + e.token + "</b> " : ""}${e.side || ""}`;
+    return head + (e.rationale ? " — " + e.rationale : "") +
+      (e.portfolioUsd ? ` portfolio ${fmtUsd(e.portfolioUsd)} dd ${e.drawdownBps}bps halted=${e.halted}` : "");
+  }).join("\n");
+}
+
+function renderAddrs() {
+  const link = (a) => `<a href="https://sepolia.basescan.org/address/${a}" target="_blank" rel="noopener">${short(a)}</a>`;
+  const rows = [["AgentVault", CONFIG.vault], ["PriceOracle", CONFIG.oracle], ["MockUSDC", CONFIG.usdc],
+    ...Object.entries(CONFIG.tokens)];
+  $("addrs").innerHTML = rows.map(([n, a]) =>
+    `<div class="row addr"><span class="k">${n}</span><span class="v mono">${a === "0x0000000000000000000000000000000000000000" ? "not deployed yet" : link(a)}</span></div>`).join("");
+}
+
+function donut(parts) {
+  const total = parts.reduce((s, p) => s + p.value, 0) || 1;
+  let acc = 25; // start at top
+  const circles = parts.map((p) => {
+    const frac = (p.value / total) * 100;
+    const c = `<circle r="15.915" cx="21" cy="21" fill="transparent" stroke="${COLORS[p.name] || "#888"}" stroke-width="5" stroke-dasharray="${frac} ${100 - frac}" stroke-dashoffset="${acc}"></circle>`;
+    acc -= frac;
+    return c;
+  }).join("");
+  $("donut").innerHTML = circles;
+  $("legend").innerHTML = parts.map((p) =>
+    `<div><span class="dot" style="background:${COLORS[p.name] || "#888"}"></span>${p.name} — ${fmtUsd(p.value)} (${((p.value / total) * 100).toFixed(1)}%)</div>`).join("");
+}
+
+async function load() {
+  renderLog(); renderAddrs();
+  if (typeof ethers === "undefined") {
+    $("netBadge").innerHTML = "Base Sepolia · read-only · <b>offline</b>";
+    $("errBox").style.display = "block";
+    $("errBox").textContent = "ethers.js failed to load from CDN — live chain data unavailable. The layout, sample decision log, and contract config above are still shown.";
+    $("events").innerHTML = '<div class="evt">Live events unavailable (CDN blocked). TradeExecuted / GuardrailBlocked / DrawdownHalt events will appear here once ethers.js loads.</div>';
+    donut([{ name: "Cash", value: 100000 }, { name: "tAAPL", value: 0 }, { name: "tTSLA", value: 0 }, { name: "tNVDA", value: 0 }]);
+    return;
+  }
+  if (CONFIG.vault === "0x0000000000000000000000000000000000000000") {
+    $("netBadge").innerHTML = "Base Sepolia · read-only · <b>awaiting deployment</b>";
+    $("pfValue").textContent = "—";
+    $("events").innerHTML = '<div class="evt">Contracts not deployed yet. Run the deploy script and paste addresses into CONFIG at the top of this file.</div>';
+    donut([{ name: "Cash", value: 100000 }, { name: "tAAPL", value: 0 }, { name: "tTSLA", value: 0 }, { name: "tNVDA", value: 0 }]);
+    return;
+  }
+  try {
+    const provider = new ethers.JsonRpcProvider(CONFIG.rpc);
+    const vault = new ethers.Contract(CONFIG.vault, VAULT_ABI, provider);
+    const oracle = new ethers.Contract(CONFIG.oracle, ORACLE_ABI, provider);
+    const usdc = new ethers.Contract(CONFIG.usdc, ERC20_ABI, provider);
+    const usd = (v) => Number(ethers.formatUnits(v, 6));
+
+    const [value, hwm, ddBps, halted, marketOpen, mh, g, dayBuy, dayTurnover, curDay, fees, agentAddr, cashRaw, block] = await Promise.all([
+      vault.portfolioValue(), vault.highWaterMark(), vault.currentDrawdownBps(), vault.drawdownHalted(),
+      vault.isMarketOpen(), vault.marketHours(),
+      vault.guardrails(), vault.dayBuyUsdc(), vault.dayTurnoverUsdc(), vault.currentDay(),
+      vault.totalFeesCollected(), vault.agent(),
+      usdc.balanceOf(CONFIG.vault), provider.getBlockNumber(),
+    ]);
+    const total = usd(value), cash = usd(cashRaw);
+    const today = BigInt(Math.floor(Date.now() / 86400000));
+    const buysToday = curDay === today ? usd(dayBuy) : 0;
+    const turnoverToday = curDay === today ? usd(dayTurnover) : 0;
+    const kill = g[7];
+    const maxDd = Number(g[4]);
+    $("netBadge").innerHTML = `Base Sepolia · block ${block} · <b>live</b>`;
+    $("pfValue").textContent = fmtUsd(total);
+    $("pfCash").textContent = fmtUsd(cash);
+    $("pfHwm").textContent = fmtUsd(usd(hwm));
+    $("pfDd").textContent = (Number(ddBps) / 100).toFixed(2) + "%";
+    $("pfFees").textContent = fmtUsd(usd(fees));
+    $("pfStatus").innerHTML = halted ? '<span class="pill danger">HALTED — drawdown</span>'
+      : (kill ? '<span class="pill danger">KILL SWITCH ON</span>'
+      : (!marketOpen ? '<span class="pill off">MARKET CLOSED</span>' : '<span class="pill on">TRADING</span>'));
+    const fmtMin = (m) => String(Math.floor(Number(m) / 60)).padStart(2, "0") + ":" + String(Number(m) % 60).padStart(2, "0");
+    $("pfMarket").innerHTML = marketOpen
+      ? `<span class="pill on">OPEN</span> ${fmtMin(mh[0])}–${fmtMin(mh[1])} UTC${mh[3] ? " (demo override)" : ""}`
+      : `<span class="pill off">CLOSED</span> next session ${fmtMin(mh[0])} UTC`;
+    const ddPct = maxDd ? Math.min(100, (Number(ddBps) / maxDd) * 100) : 0;
+    $("ddBar").style.width = ddPct + "%";
+    $("ddBar").className = ddPct > 80 ? "bad" : ddPct > 50 ? "warn" : "";
+
+    $("gPerTrade").textContent = `${Number(g[0]) / 100}% of portfolio` + (g[1] > 0n ? ` · max ${fmtUsd(usd(g[1]))}` : "");
+    $("gDaily").textContent = fmtUsd(usd(g[2]));
+    $("gDayVol").textContent = fmtUsd(buysToday);
+    $("dayBar").style.width = (g[2] > 0n ? Math.min(100, (buysToday / usd(g[2])) * 100) : 0) + "%";
+    $("gTurnover").textContent = fmtUsd(usd(g[3]));
+    $("gDayTurnover").textContent = fmtUsd(turnoverToday);
+    $("turnoverBar").style.width = (g[3] > 0n ? Math.min(100, (turnoverToday / usd(g[3])) * 100) : 0) + "%";
+    $("gWeight").textContent = (Number(g[5]) / 100) + "% per token";
+    $("gDeviation").textContent = (Number(g[6]) / 100) + "%";
+    $("gMarket").textContent = `Mon–Fri ${fmtMin(mh[0])}–${fmtMin(mh[1])} UTC${mh[3] ? " · override ON" : ""}`;
+    $("gDd").textContent = (maxDd / 100) + "% below high-water mark";
+    $("gKill").innerHTML = kill ? '<span class="pill danger">ON</span>' : '<span class="pill off">off</span>';
+    $("gAgent").textContent = short(agentAddr);
+
+    const parts = [{ name: "Cash", value: cash }];
+    const rows = [];
+    const allowed = [];
+    for (const [sym, addr] of Object.entries(CONFIG.tokens)) {
+      const tok = new ethers.Contract(addr, ERC20_ABI, provider);
+      const [balRaw, [priceRaw, updatedAt], stale, isAllowed] = await Promise.all([
+        tok.balanceOf(CONFIG.vault), oracle.getPrice(addr), oracle.isStale(addr), vault.allowlisted(addr),
+      ]);
+      const price = usd(priceRaw), shares = Number(ethers.formatUnits(balRaw, 18));
+      const val = shares * price;
+      const weight = total ? (val / total) * 100 : 0;
+      const capPct = Number(g[5]) / 100;
+      const ageMin = Math.max(0, Math.floor(Date.now() / 1000) - Number(updatedAt)) / 60;
+      parts.push({ name: sym, value: val });
+      if (isAllowed) allowed.push(sym);
+      rows.push(`<tr><td><span class="dot" style="background:${COLORS[sym]}"></span>${sym}</td><td>$${price.toFixed(2)}</td><td>${stale ? '<span class="pill danger">STALE</span>' : '<span class="pill on">fresh</span>'} ${ageMin < 1 ? "&lt;1m" : Math.floor(ageMin) + "m"}</td><td>${shares.toFixed(4)}</td><td>${fmtUsd(val)}</td><td>${weight.toFixed(1)}% / ${capPct}%</td></tr>`);
+    }
+    $("gAllow").textContent = allowed.join(", ") || "none";
+    $("posBody").innerHTML = rows.join("");
+    donut(parts);
+
+    // Recent events (last ~4000 blocks; public RPC friendly).
+    const from = Math.max(0, block - 4000);
+    const symOf = (a) => Object.entries(CONFIG.tokens).find(([, v]) => v.toLowerCase() === a.toLowerCase())?.[0] || short(a);
+    const isBuyEvt = (e) => e.args.tokenIn.toLowerCase() === CONFIG.usdc.toLowerCase();
+    const stockOf = (e) => symOf(isBuyEvt(e) ? e.args.tokenOut : e.args.tokenIn);
+    const [exec, blocked, halts] = await Promise.all([
+      vault.queryFilter(vault.filters.TradeExecuted(), from),
+      vault.queryFilter(vault.filters.GuardrailBlocked(), from),
+      vault.queryFilter(vault.filters.DrawdownHalt(), from),
+    ]);
+    const all = [
+      ...exec.map((e) => ({ b: e.blockNumber, html: `<span class="${isBuyEvt(e) ? "buy" : "sell"}">${isBuyEvt(e) ? "BUY" : "SELL"}</span> ${stockOf(e)} @ $${usd(e.args.price).toFixed(2)} · fee ${fmtUsd(usd(e.args.feeUsdc))} · portfolio ${fmtUsd(usd(e.args.portfolioValueAfter))} · <span class="mono">reason ${e.args.reasoningHash.slice(0, 10)}…</span>` })),
+      ...blocked.map((e) => ({ b: e.blockNumber, html: `<span class="rej">BLOCKED</span> ${stockOf(e)} ${isBuyEvt(e) ? "buy" : "sell"} — guardrail: <b>${REASONS[Number(e.args.reasonCode)]}</b> · <span class="mono">reason ${e.args.reasoningHash.slice(0, 10)}…</span>` })),
+      ...halts.map((e) => ({ b: e.blockNumber, html: `<span class="rej">DRAWDOWN HALT</span> value ${fmtUsd(usd(e.args.portfolioValue))} vs HWM ${fmtUsd(usd(e.args.highWaterMark))} (${(Number(e.args.drawdownBps) / 100).toFixed(2)}%)` })),
+    ].sort((a, b) => b.b - a.b).slice(0, 12);
+    $("events").innerHTML = all.length
+      ? all.map((e) => `<div class="evt">${e.html}<div class="t">block ${e.b}</div></div>`).join("")
+      : '<div class="evt">No trade events in the last 4,000 blocks yet — run the agent.</div>';
+  } catch (err) {
+    $("errBox").style.display = "block";
+    $("errBox").textContent = "Could not read Base Sepolia via public RPC: " + (err.message || err) + " — check CONFIG addresses and RPC, then refresh.";
+  }
+}
+load();
+setInterval(load, 30000);
+</script>
+</body>
+</html>

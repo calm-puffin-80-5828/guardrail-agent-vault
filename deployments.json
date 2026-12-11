@@ -1,0 +1,33 @@
+{
+  "network": "baseSepolia",
+  "chainId": 84532,
+  "deployedAt": "2026-12-09T12:33:17.691Z",
+  "owner": "0x4B6f77D911DF91bb6D4D8f743Ef5C1B7E29Ce279",
+  "agent": "0xb2D3735cdA1576e397AF7799fFC67FB62e6beb53",
+  "reserve": "0x4B6f77D911DF91bb6D4D8f743Ef5C1B7E29Ce279",
+  "oracleKind": "mock",
+  "contracts": {
+    "MockUSDC": "0xEB3e49210dC8ebC28e17E4849e9d968a0414065e",
+    "Oracle": "0x3F6B340A0F57f282E9A1AFc51050c3FDCD6eed18",
+    "AgentVault": "0x04582833d532E8Ff49e3f2358F3F2ce09840703E",
+    "tAAPL": "0x921DFdE2434D818930c9c5B47BF4e029DB45d4DC",
+    "tTSLA": "0x78Eb1bE7c6f1a92f293fe3347c988Ad325444D89",
+    "tNVDA": "0xb571D0D2405DFAEbc10DFa6336C63de7974e6604"
+  },
+  "initialPricesUsd": {
+    "tAAPL": 190,
+    "tTSLA": 250,
+    "tNVDA": 130
+  },
+  "guardrails": {
+    "perTradeCapBps": 1000,
+    "dailyBuyCapUsdc": "20000",
+    "dailyTurnoverCapUsdc": "40000",
+    "maxDrawdownBps": 1500,
+    "maxWeightBps": 4000,
+    "maxDeviationBps": 100,
+    "feeBps": 10,
+    "marketHoursUtc": "Mon-Fri 14:30-21:00",
+    "allowlistTimelockSeconds": 3600
+  }
+}

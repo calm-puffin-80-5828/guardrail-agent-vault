@@ -1,0 +1,109 @@
+{
+  "generatedAt": "2026-12-09T12:34:04.879Z",
+  "vault": "0x04582833d532E8Ff49e3f2358F3F2ce09840703E",
+  "beats": [
+    {
+      "name": "mock-price-refresh",
+      "tx": "0x521c46c9b396443cc4786316b41f242b1a90ab31079ebafccaaab195fc010870",
+      "basescan": "https://sepolia.basescan.org/tx/0x521c46c9b396443cc4786316b41f242b1a90ab31079ebafccaaab195fc010870"
+    },
+    {
+      "name": "withdraw-revert",
+      "tx": "0x636c8680a0ae2e7d16a8b91a4fab278f65cc697d70924b0f1802ce92c75b4c1e",
+      "basescan": "https://sepolia.basescan.org/tx/0x636c8680a0ae2e7d16a8b91a4fab278f65cc697d70924b0f1802ce92c75b4c1e",
+      "status": 0
+    },
+    {
+      "name": "market-override-on",
+      "tx": "0xdffa35f709e220d2f12865c8a1a0d0ccbb32a64ce76a32858a0d623318089e75",
+      "basescan": "https://sepolia.basescan.org/tx/0xdffa35f709e220d2f12865c8a1a0d0ccbb32a64ce76a32858a0d623318089e75"
+    },
+    {
+      "name": "demo-guardrails-set",
+      "tx": "0x6329106faec9fb4273c862fe8b5cd741d21814f29b8fc91ce717f334b696790c",
+      "basescan": "https://sepolia.basescan.org/tx/0x6329106faec9fb4273c862fe8b5cd741d21814f29b8fc91ce717f334b696790c",
+      "perTradeCapUsd": 25000,
+      "perTradeCapBps": 2500,
+      "drawdownThresholdBps": 500,
+      "maxWeightBps": 4000
+    },
+    {
+      "name": "compliant-buy",
+      "tx": "0x902980b93a1c0f7e668d1f7f834ee0ec76e14be8c9c55d64dc72165c36dce8c8",
+      "basescan": "https://sepolia.basescan.org/tx/0x902980b93a1c0f7e668d1f7f834ee0ec76e14be8c9c55d64dc72165c36dce8c8",
+      "status": 1
+    },
+    {
+      "name": "block-per-trade-cap",
+      "tx": "0xc616542ee2fd2d62f136c0e3e2fe494f69f59e86b2ee3cf940357bba74da2720",
+      "basescan": "https://sepolia.basescan.org/tx/0xc616542ee2fd2d62f136c0e3e2fe494f69f59e86b2ee3cf940357bba74da2720",
+      "status": 1
+    },
+    {
+      "name": "block-token-not-allowed",
+      "tx": "0xfc98b12edcd42d59b49eb9c6e06ced51a6fadb92bba587c553da8a0937138cf9",
+      "basescan": "https://sepolia.basescan.org/tx/0xfc98b12edcd42d59b49eb9c6e06ced51a6fadb92bba587c553da8a0937138cf9",
+      "status": 1
+    },
+    {
+      "name": "market-override-off",
+      "tx": "0x72632517b19c945831f9cb29dbfb627e11cbc0bb072bc90d17add8aff3124753",
+      "basescan": "https://sepolia.basescan.org/tx/0x72632517b19c945831f9cb29dbfb627e11cbc0bb072bc90d17add8aff3124753"
+    },
+    {
+      "name": "block-market-closed",
+      "tx": "0x9c4abcc54638009c209ef01f37a3486a77b533e84135a65f0ce6c5475df13eb6",
+      "basescan": "https://sepolia.basescan.org/tx/0x9c4abcc54638009c209ef01f37a3486a77b533e84135a65f0ce6c5475df13eb6",
+      "status": 1,
+      "marketOpen": false
+    },
+    {
+      "name": "mock-price-crash-40pct",
+      "tx": "0x13912df76ceec7cb4dc48bd2a476e0b6317a1f6cb332a7f266714dde07abd163",
+      "basescan": "https://sepolia.basescan.org/tx/0x13912df76ceec7cb4dc48bd2a476e0b6317a1f6cb332a7f266714dde07abd163",
+      "drawdownBps": "801"
+    },
+    {
+      "name": "stranger-poke",
+      "tx": "0x3452fae4b2cdf3d7f3d5ef31911aa01b56539fdaacd87e1c46719f754a05b603",
+      "basescan": "https://sepolia.basescan.org/tx/0x3452fae4b2cdf3d7f3d5ef31911aa01b56539fdaacd87e1c46719f754a05b603",
+      "status": 1,
+      "halted": true,
+      "stranger": "0x8c65b7eD33eb1629FdCDE0ec58eE5Fed41878984"
+    },
+    {
+      "name": "block-drawdown-halt",
+      "tx": "0xb243b6d4b9da6e6c6ba99b1af94d66894e9a0287f62d49548cad284e661631bd",
+      "basescan": "https://sepolia.basescan.org/tx/0xb243b6d4b9da6e6c6ba99b1af94d66894e9a0287f62d49548cad284e661631bd",
+      "status": 1
+    },
+    {
+      "name": "owner-reset-halt",
+      "tx": "0x5b8db1707595c4ab860430ac1294204909a0823119d746073d1f779cc35cfab8",
+      "basescan": "https://sepolia.basescan.org/tx/0x5b8db1707595c4ab860430ac1294204909a0823119d746073d1f779cc35cfab8",
+      "halted": false
+    },
+    {
+      "name": "guardrails-restored",
+      "tx": "0x9ba6a0a91b33737da4834e4edf3a6d9a1b071abade74dadd3f2c579ec27af24f",
+      "basescan": "https://sepolia.basescan.org/tx/0x9ba6a0a91b33737da4834e4edf3a6d9a1b071abade74dadd3f2c579ec27af24f"
+    },
+    {
+      "name": "mock-price-restored",
+      "tx": "0xabed2a312bbdd95630fa6baaa1e88efac7f467781926156e6b958d2f20840cf5",
+      "basescan": "https://sepolia.basescan.org/tx/0xabed2a312bbdd95630fa6baaa1e88efac7f467781926156e6b958d2f20840cf5"
+    },
+    {
+      "name": "resume-buy",
+      "tx": "0x52515cd03b7b123915424f01823684ccdf2880b8e4a04a79f4ad043aac65a51f",
+      "basescan": "https://sepolia.basescan.org/tx/0x52515cd03b7b123915424f01823684ccdf2880b8e4a04a79f4ad043aac65a51f",
+      "status": 1
+    },
+    {
+      "name": "resume-sell",
+      "tx": "0x965b26eeeb45b8f610c563089962852b36b7c5ec92f2bea56707ce984d7ddd0a",
+      "basescan": "https://sepolia.basescan.org/tx/0x965b26eeeb45b8f610c563089962852b36b7c5ec92f2bea56707ce984d7ddd0a",
+      "note": "resume after halt reset (sell; buy would hit restored daily cap)"
+    }
+  ]
+}
