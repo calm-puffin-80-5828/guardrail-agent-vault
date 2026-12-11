@@ -67,6 +67,29 @@ describe("PythPriceAdapter", function () {
       .to.be.revertedWithCustomError(adapter, "InvalidPythPrice");
   });
 
+  it("wide confidence interval: getPriceFresh reverts, isStale true (Slither Medium fix)", async function () {
+    const now = await time.latest();
+    // $190.25, conf 5% of price (951250) > default maxConfBps 200 (2%)
+    await mockPyth.setPriceWithConf(AAPL_FEED, 19025000, 951250, -5, now);
+    expect(await adapter.isStale(tokenAddr)).to.equal(true);
+    await expect(adapter.getPriceFresh(tokenAddr))
+      .to.be.revertedWithCustomError(adapter, "PriceConfidenceTooWide");
+    await expect(adapter.getPrice(tokenAddr))
+      .to.be.revertedWithCustomError(adapter, "PriceConfidenceTooWide");
+  });
+
+  it("confidence within bound passes; owner can widen the bound", async function () {
+    const now = await time.latest();
+    // conf 1% of price (190250) < 200 bps bound
+    await mockPyth.setPriceWithConf(AAPL_FEED, 19025000, 190250, -5, now);
+    expect(await adapter.isStale(tokenAddr)).to.equal(false);
+    expect(await adapter.getPriceFresh(tokenAddr)).to.equal(USDC6("190.25"));
+    // 5% conf blocked at 200, allowed after owner raises bound to 600
+    await mockPyth.setPriceWithConf(AAPL_FEED, 19025000, 951250, -5, now);
+    await adapter.setMaxConfBps(600);
+    expect(await adapter.getPriceFresh(tokenAddr)).to.equal(USDC6("190.25"));
+  });
+
   it("vault trades against the Pyth adapter end-to-end (fresh), blocks when stale", async function () {
     const [o, agent, reserve] = await ethers.getSigners();
     const usdc = await (await ethers.getContractFactory("MockUSDC")).deploy();

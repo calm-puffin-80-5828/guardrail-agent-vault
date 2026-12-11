@@ -19,6 +19,10 @@ contract MockPyth {
         _prices[id] = Price(price, 0, expo, publishTime);
     }
 
+    function setPriceWithConf(bytes32 id, int64 price, uint64 conf, int32 expo, uint publishTime) external {
+        _prices[id] = Price(price, conf, expo, publishTime);
+    }
+
     function getPriceNoOlderThan(bytes32 id, uint age) external view returns (Price memory) {
         Price memory p = _prices[id];
         if (p.publishTime == 0 || block.timestamp - p.publishTime > age) revert StalePrice();

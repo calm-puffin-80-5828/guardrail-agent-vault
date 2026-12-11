@@ -46,14 +46,23 @@ contract PythPriceAdapter is IPriceOracle, Ownable {
     /// @notice Maximum age of a Pyth price before it is considered stale.
     uint256 public maxStaleness = 1 hours;
 
+    /// @notice Maximum Pyth confidence-interval half-width, in bps of
+    ///         price, before the price is considered unusable. Equity
+    ///         feeds widen conf around volatility events (open gaps,
+    ///         halts); trading on a point estimate inside a wide
+    ///         interval is trading on a guess. Default 200 bps (2%).
+    uint256 public maxConfBps = 200;
+
     mapping(address => bytes32) public feedIdOf;
 
     event FeedSet(address indexed token, bytes32 feedId);
     event MaxStalenessSet(uint256 maxStaleness);
+    event MaxConfBpsSet(uint256 maxConfBps);
 
     error FeedNotSet(address token);
     error StalePrice(address token, uint256 publishTime, uint256 maxStaleness);
     error InvalidPythPrice(address token, int64 price);
+    error PriceConfidenceTooWide(address token, uint64 conf, int64 price, uint256 maxConfBps);
 
     constructor(address pyth_) Ownable(msg.sender) {
         pyth = IPyth(pyth_);
@@ -67,6 +76,11 @@ contract PythPriceAdapter is IPriceOracle, Ownable {
     function setMaxStaleness(uint256 newMaxStaleness) external onlyOwner {
         maxStaleness = newMaxStaleness;
         emit MaxStalenessSet(newMaxStaleness);
+    }
+
+    function setMaxConfBps(uint256 newMaxConfBps) external onlyOwner {
+        maxConfBps = newMaxConfBps;
+        emit MaxConfBpsSet(newMaxConfBps);
     }
 
     /// @notice Push Hermes updateData onchain (keeper/agent refresh path).
@@ -86,6 +100,7 @@ contract PythPriceAdapter is IPriceOracle, Ownable {
         returns (uint256 price, uint256 updatedAt)
     {
         IPyth.Price memory p = _raw(token);
+        _checkConf(token, p);
         return (_toUsdc6(token, p), p.publishTime);
     }
 
@@ -100,6 +115,7 @@ contract PythPriceAdapter is IPriceOracle, Ownable {
             IPyth.Price memory last = pyth.getPriceUnsafe(feedId);
             revert StalePrice(token, last.publishTime, maxStaleness);
         }
+        _checkConf(token, p);
         return _toUsdc6(token, p);
     }
 
@@ -109,7 +125,20 @@ contract PythPriceAdapter is IPriceOracle, Ownable {
         if (feedId == bytes32(0)) return true;
         IPyth.Price memory p = pyth.getPriceUnsafe(feedId);
         if (p.publishTime == 0 || p.price <= 0) return true;
+        if (_confTooWide(p)) return true;
         return block.timestamp - p.publishTime > maxStaleness;
+    }
+
+    /// @dev conf is the interval half-width in the same units as price,
+    ///      so conf * 10_000 / price is the half-width in bps.
+    function _confTooWide(IPyth.Price memory p) internal view returns (bool) {
+        return uint256(p.conf) * 10_000 / uint256(uint64(p.price)) > maxConfBps;
+    }
+
+    function _checkConf(address token, IPyth.Price memory p) internal view {
+        if (p.price > 0 && _confTooWide(p)) {
+            revert PriceConfidenceTooWide(token, p.conf, p.price, maxConfBps);
+        }
     }
 
     function _raw(address token) internal view returns (IPyth.Price memory) {
